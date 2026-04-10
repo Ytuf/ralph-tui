@@ -1,8 +1,10 @@
-# Ralph
+# Ralph TUI
 
 ![Ralph](ralph.webp)
 
 Ralph is an autonomous AI agent loop that runs AI coding tools ([Amp](https://ampcode.com) or [Claude Code](https://docs.anthropic.com/en/docs/claude-code)) repeatedly until all PRD items are complete. Each iteration is a fresh instance with clean context. Memory persists via git history, `progress.txt`, and `prd.json`.
+
+**This fork** launches each Claude iteration in its own terminal window so you can watch the full interactive TUI think and work, while the main loop stays clean with iteration status and summaries. The child window is automatically closed before the next iteration starts. Supported on Linux (`ralph.sh`) and Windows 11 (`ralph.ps1`).
 
 Based on [Geoffrey Huntley's Ralph pattern](https://ghuntley.com/ralph/).
 
@@ -13,8 +15,10 @@ Based on [Geoffrey Huntley's Ralph pattern](https://ghuntley.com/ralph/).
 - One of the following AI coding tools installed and authenticated:
   - [Amp CLI](https://ampcode.com) (default)
   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) (`npm install -g @anthropic-ai/claude-code`)
-- `jq` installed (`brew install jq` on macOS)
+- `jq` installed (Linux/macOS only — `brew install jq` on macOS). Not required on Windows; `ralph.ps1` parses JSON with built-in PowerShell.
 - A git repository for your project
+- **Linux:** a supported terminal emulator (`gnome-terminal`, `kitty`, `alacritty`, `xterm`, or `konsole`) for the per-iteration TUI window
+- **Windows 11:** Windows PowerShell 5.1 (built in) or PowerShell 7+ (`pwsh`)
 
 ## Setup
 
@@ -22,6 +26,7 @@ Based on [Geoffrey Huntley's Ralph pattern](https://ghuntley.com/ralph/).
 
 Copy the ralph files into your project:
 
+**Linux / macOS:**
 ```bash
 # From your project root
 mkdir -p scripts/ralph
@@ -33,6 +38,15 @@ cp /path/to/ralph/prompt.md scripts/ralph/prompt.md    # For Amp
 cp /path/to/ralph/CLAUDE.md scripts/ralph/CLAUDE.md    # For Claude Code
 
 chmod +x scripts/ralph/ralph.sh
+```
+
+**Windows 11 (PowerShell):**
+```powershell
+# From your project root
+New-Item -ItemType Directory -Force -Path scripts\ralph | Out-Null
+Copy-Item C:\path\to\ralph\ralph.ps1 scripts\ralph\
+Copy-Item C:\path\to\ralph\CLAUDE.md scripts\ralph\   # For Claude Code
+# (or prompt.md for Amp)
 ```
 
 ### Option 2: Install skills globally (Amp)
@@ -109,6 +123,7 @@ This creates `prd.json` with user stories structured for autonomous execution.
 
 ### 3. Run Ralph
 
+**Linux / macOS:**
 ```bash
 # Using Amp (default)
 ./scripts/ralph/ralph.sh [max_iterations]
@@ -117,7 +132,21 @@ This creates `prd.json` with user stories structured for autonomous execution.
 ./scripts/ralph/ralph.sh --tool claude [max_iterations]
 ```
 
-Default is 10 iterations. Use `--tool amp` or `--tool claude` to select your AI coding tool.
+**Windows 11 (PowerShell):**
+```powershell
+# Using Amp (default)
+.\scripts\ralph\ralph.ps1 -MaxIterations 10
+
+# Using Claude Code
+.\scripts\ralph\ralph.ps1 -Tool claude -MaxIterations 10
+```
+
+If PowerShell blocks the script, run it once with `-ExecutionPolicy Bypass`:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\ralph\ralph.ps1 -Tool claude
+```
+
+Default is 10 iterations. Use `--tool amp` / `--tool claude` (bash) or `-Tool amp` / `-Tool claude` (PowerShell) to select your AI coding tool. When running with Claude, each iteration opens in its own terminal/PowerShell window so you can watch the TUI work; the window is closed automatically before the next iteration begins.
 
 Ralph will:
 1. Create a feature branch (from PRD `branchName`)
@@ -133,7 +162,8 @@ Ralph will:
 
 | File | Purpose |
 |------|---------|
-| `ralph.sh` | The bash loop that spawns fresh AI instances (supports `--tool amp` or `--tool claude`) |
+| `ralph.sh` | The bash loop that spawns fresh AI instances on Linux/macOS (supports `--tool amp` or `--tool claude`) |
+| `ralph.ps1` | Windows 11 PowerShell port of `ralph.sh` (supports `-Tool amp` or `-Tool claude`) |
 | `prompt.md` | Prompt template for Amp |
 | `CLAUDE.md` | Prompt template for Claude Code |
 | `prd.json` | User stories with `passes` status (the task list) |
